@@ -1,49 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+---
+name: Lovable - Recriar Frontend (moderno, mantendo integrações)
+about: Briefing para o Lovable refazer SOMENTE o frontend mantendo rotas e contratos
+title: "Lovable: Recriar frontend moderno mantendo rotas/contratos"
+labels: enhancement, ui, lovable
+assignees: ''
+---
 
-## Getting Started
+## Contexto
+- Repositório base (mesmos arquivos da pasta local `frontend/`): https://github.com/euviniciusvidal7/frontend
+- Referência visual/UX: https://github.com/TheOrcDev/orcish-dashboard/tree/main/app
+- Objetivo: REFAZER SOMENTE O FRONTEND (Next.js + Tailwind) com visual moderno, mantendo rotas/contratos/integrações do repo base. Não criar backend.
 
-Quickstart
+## Regras críticas
+- Não alterar contratos de API nem caminhos de rotas. Se sugerir ajustes, manter compatibilidade e documentar.
+- Preservar fetches (Authorization Bearer quando aplicável) e SSE.
+- Não introduzir Supabase/DB/CORS novos. Se CORS for necessário, documentar headers no backend ou criar proxy local mantendo compatibilidade.
+- TypeScript sem `any`; sem warnings de hooks; dark mode; acessibilidade mínima.
+- Validar em Preview; documentar que Live pode exigir redeploy.
 
-1) Backend (requer .env em `backend`)
-- SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PASTA_LEADS, etc.
+## Rotas que DEVEM continuar funcionais
+- /login
+- /finance
+- /admin/overview
+- /admin/logistica
+- /vendedor (+ subrotas)
 
-2) Frontend (.env.local)
-Crie `frontend/.env.local`:
+## Entregáveis
+- Tokens (radius/cores/sombras) e utilitários `.glass`/`.elevation-*`.
+- `Sidebar` sólida (desktop) + off‑canvas (mobile, overlay + body lock).
+- `Topbar` glass (blur, busca, ações, tema, sair).
+- `StatsCard`/`SectionCard`/`DataTable` com motion (stagger), header sticky, zebra, hover e empty states.
+- Tipagem estrita; build Next OK.
+- README atualizado: dependências@versão, `.env.local` (modelo), comandos, mapeamento rotas↔endpoints, notas Preview vs Live/redeploy.
+
+## .env.local (modelo)
 ```
 NEXT_PUBLIC_API_URL=http://localhost:3001
+# Se usar Supabase (não obrigatório):
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
-3) Rodar
-```
-cd frontend
-npm install
-npm run dev
-```
+## Anti‑erros
+- Preview ≠ Live: documentar redeploy ao final.
+- Evitar "Try to Fix" em loop; trabalhar em fases curtas com plano → implementação → teste.
 
-Rotas principais
-- /login → autenticação
-- /finance → dashboard padrão
-- /admin/overview → visão geral admin
-- /admin/logistica → visão Trello/logística
-- /vendedor → painel do vendedor
+## Checklist de validação
+- [ ] Rotas citadas OK
+- [ ] Tema claro/escuro + responsividade (≥320px)
+- [ ] Build Next (prod) OK
+- [ ] README e `.env.local` claros
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
