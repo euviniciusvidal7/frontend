@@ -1,0 +1,146 @@
+"use client"
+
+import { useEffect, useState } from 'react'
+import { api, sseUrl } from '@/lib/api'
+import FinanceLayout from '@/components/dashboard/FinanceLayout'
+import ProtectedRoute from '@/components/auth/ProtectedRoute'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { RefreshCw } from 'lucide-react'
+import toast from 'react-hot-toast'
+
+interface Lead {
+  id: string
+  nome: string | null
+  contato: string | null
+  status: string | null
+  rec?: boolean
+  created_at: string
+}
+
+export default function RecuperacaoPage() {
+  const [leads, setLeads] = useState<Lead[]>([])
+  const [loading, setLoading] = useState(true)
+  
+
+  async function carregar() {
+    setLoading(true)
+    try {
+      const resp = await api.get('/api/leads/meus?status=distribuido&tipo=recuperacao', true)
+      const data = await resp.json()
+      setLeads(data.leads || [])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function confirmar(leadId: string) {
+    try {
+      const resp = await api.post('/api/leads/confirmar', { leadId }, true)
+      if (resp.ok) {
+        toast.success('Lead confirmado como novo cliente')
+        carregar()
+      } else {
+        const err = await resp.json().catch(()=>({}))
+        toast.error(err.error || 'Erro ao confirmar')
+      }
+    } catch {
+      toast.error('Erro ao confirmar')
+    }
+  }
+
+  async function processarTodos() {
+    try {
+      if (!leads || leads.length === 0) return
+      let ok = 0, fail = 0
+      await Promise.all(
+        leads.map(async (lead) => {
+          try {
+            const resp = await api.post('/api/leads/confirmar', { leadId: lead.id }, true)
+            if (resp.ok) ok++
+            else fail++
+          } catch {
+            fail++
+          }
+        })
+      )
+      toast.success(`Confirmados: ${ok} • Falhas: ${fail}`)
+      await carregar()
+    } catch {
+      toast.error('Erro ao processar pedidos')
+    }
+  }
+
+  async function lixeira(leadId: string) {
+    try {
+      const resp = await api.post('/api/leads/lixeira', { leadId }, true)
+      if (resp.ok) {
+        toast.success('Lead movido para lixeira')
+        carregar()
+      } else {
+        const err = await resp.json().catch(()=>({}))
+        toast.error(err.error || 'Erro ao mover para lixeira')
+      }
+    } catch {
+      toast.error('Erro ao mover para lixeira')
+    }
+  }
+
+  useEffect(() => {
+    carregar()
+    // Auto refresh leve
+    const iv = setInterval(() => carregar(), 15000)
+    // SSE: atualizar quando um lead for atribuído
+    const es = new EventSource(sseUrl('/api/leads/events'))
+    const handler = () => carregar()
+    es.addEventListener('lead_assigned', handler as any)
+    return () => { clearInterval(iv); es.close() }
+  }, [])
+
+  return (
+    <ProtectedRoute>
+      <FinanceLayout>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <RefreshCw className="w-5 h-5 text-orange-600" />
+                  Recuperação
+                </CardTitle>
+                <div className="flex items-center gap-3 text-sm">
+                  <span className="text-gray-600">Total: {leads.length}</span>
+                  <button onClick={carregar} className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded">Atualizar</button>
+                  <button onClick={processarTodos} className="px-3 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700">Confirmar Todos</button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <p className="text-gray-500 text-sm">Carregando...</p>
+              ) : leads.length === 0 ? (
+                <p className="text-gray-500 text-sm">Sem leads de recuperação.</p>
+              ) : (
+                <div className="space-y-2">
+                  {leads.map((lead) => (
+                    <div key={lead.id} className="border rounded-md p-3 flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">{lead.nome || 'Sem nome'}</p>
+                        <p className="text-sm text-gray-600">{lead.contato}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button onClick={()=>lixeira(lead.id)} className="px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200">Lixeira</button>
+                        <button onClick={()=>confirmar(lead.id)} className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200">Confirmar</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </FinanceLayout>
+    </ProtectedRoute>
+  )
+}
+
+
